@@ -229,8 +229,8 @@ button{font:inherit;color:inherit}
 .drum img{
   position:absolute;left:20.3%;top:37.6%;width:60%;height:auto;aspect-ratio:1;
   border-radius:50%;object-fit:cover;mix-blend-mode:multiply;
-  -webkit-mask-image:radial-gradient(circle at 50% 50%, #000 58%, rgba(0,0,0,.35) 82%, transparent 96%);
-  mask-image:radial-gradient(circle at 50% 50%, #000 58%, rgba(0,0,0,.35) 82%, transparent 96%);
+  -webkit-mask-image:radial-gradient(circle at 50% 50%, #000 56%, rgba(0,0,0,.32) 76%, transparent 90%);
+  mask-image:radial-gradient(circle at 50% 50%, #000 56%, rgba(0,0,0,.32) 76%, transparent 90%);
   transform:scale(1.02);opacity:0;transition:opacity .5s var(--ease);will-change:transform,opacity;
 }
 .drum::after{

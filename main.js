@@ -124,7 +124,8 @@
     var c = t < 0.5 ? mix(STOPS[0], STOPS[1], t / 0.5) : mix(STOPS[1], STOPS[2], (t - 0.5) / 0.5);
     return 'rgb(' + c[0] + ',' + c[1] + ',' + c[2] + ')';
   }
-  function stateOf(t) { return t < 0.18 ? 0 : (t < 0.62 ? 1 : 2); }
+  function stateOf(t) { return t < 0.34 ? 0 : (t < 0.67 ? 1 : 2); }
+  function isProgram(t) { return t >= 0.12; }   /* anything past the Delicate detent runs */
 
   var lastState = -1;
   function render(t) {
@@ -166,8 +167,8 @@
     if (cardBar && !wash.on && !wash.done) cardBar.style.width = COPY[s].bar + '%';
 
     /* a program on the dial runs the wash: laundry in, door shut, drum turning, timer counting */
-    if (s >= 1 && !wash.on && !wash.done) startWash();
-    else if (s === 0 && (wash.on || wash.done)) stopWash();
+    if (isProgram(T) && !wash.on && !wash.done) startWash();
+    else if (!isProgram(T) && (wash.on || wash.done)) stopWash();
   }
 
   /* ---------------- 2b. the wash itself ---------------- */
