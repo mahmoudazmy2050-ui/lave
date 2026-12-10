@@ -246,8 +246,20 @@
     if (d.top + d.height * 0.55 < vh * 0.86) return;
     var delta = (d.top + d.height * 0.55) - vh * 0.62;
     if (delta <= 0) return;
-    if (lenis) lenis.scrollTo(window.scrollY + delta, { duration: 1.05 });
-    else window.scrollTo({ top: window.scrollY + delta, behavior: reduce ? 'auto' : 'smooth' });
+    var target = Math.round(window.scrollY + delta);
+    if (lenis) {
+      lenis.resize();
+      lenis.scrollTo(target, { duration: 1.05 });
+    } else {
+      window.scrollTo({ top: target, behavior: reduce ? 'auto' : 'smooth' });
+    }
+    /* if the smooth scroller stalls, put it there directly */
+    setTimeout(function () {
+      if (Math.abs(window.scrollY - target) < 40) return;
+      if (lenis) lenis.stop();
+      window.scrollTo({ top: target, behavior: reduce ? 'auto' : 'smooth' });
+      if (lenis) setTimeout(function () { lenis.start(); }, 900);
+    }, 1300);
   }
 
   function startWash() {
