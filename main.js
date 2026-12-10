@@ -124,7 +124,7 @@
     var c = t < 0.5 ? mix(STOPS[0], STOPS[1], t / 0.5) : mix(STOPS[1], STOPS[2], (t - 0.5) / 0.5);
     return 'rgb(' + c[0] + ',' + c[1] + ',' + c[2] + ')';
   }
-  function stateOf(t) { return t < 0.34 ? 0 : (t < 0.67 ? 1 : 2); }
+  function stateOf(t) { return t < 0.18 ? 0 : (t < 0.62 ? 1 : 2); }
 
   var lastState = -1;
   function render(t) {
@@ -163,8 +163,117 @@
       if (cardTitle) cardTitle.innerHTML = COPY[s].title;
       if (cardMeta) cardMeta.innerHTML = COPY[s].meta;
     }
-    if (cardBar) cardBar.style.width = COPY[s].bar + '%';
+    if (cardBar && !wash.on && !wash.done) cardBar.style.width = COPY[s].bar + '%';
+
+    /* a program on the dial runs the wash: laundry in, door shut, drum turning, timer counting */
+    if (s >= 1 && !wash.on && !wash.done) startWash();
+    else if (s === 0 && (wash.on || wash.done)) stopWash();
   }
+
+  /* ---------------- 2b. the wash itself ---------------- */
+  var stageEl = document.getElementById('stage');
+  var drumEl = document.getElementById('drum');
+  var drumImgEl = drumEl ? drumEl.querySelector('img') : null;
+  var tubEl = document.querySelector('.hero-stage .tub');
+  var loadEl = document.getElementById('load');
+  var cardPhaseEl = document.getElementById('cardPhase');
+  var cardTimeEl = document.getElementById('cardTime');
+
+  var PHASE_WORD = LANG === 'ar' ? ['غسيل', 'شطف', 'عصر', 'جاهز'] : ['Wash', 'Rinse', 'Spin', 'Ready'];
+  var IDLE_WORD = LANG === 'ar' ? 'في الانتظار' : 'Standby';
+  var CYCLE_MS = 22000;            /* how long the demo cycle takes */
+  var CYCLE_MIN = 30;              /* what the timer counts down from */
+  var SPIN = [1.5, 1.05, 0.55];    /* seconds per drum turn, per phase */
+
+  var wash = { on: false, done: false, t0: 0, raf: 0, phase: -1 };
+
+  function clockText(sec) {
+    sec = Math.max(0, Math.round(sec));
+    var m = Math.floor(sec / 60), s = sec % 60;
+    return (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s;
+  }
+
+  function setPhase(p) {
+    if (wash.phase === p) return;
+    wash.phase = p;
+    if (cardPhaseEl) cardPhaseEl.textContent = PHASE_WORD[p];
+    if (drumEl && p < 3) drumEl.style.setProperty('--spin', SPIN[p] + 's');
+  }
+
+  function drumLoaded() {
+    if (!drumEl) return;
+    drumEl.classList.add('is-loaded', 'is-running', 'is-closing');
+    setTimeout(function () { drumEl.classList.remove('is-closing'); }, 700);
+  }
+
+  function flyClothes() {
+    if (!loadEl || !drumImgEl || !tubEl || !stageEl || !hasGSAP || reduce) { drumLoaded(); return; }
+    var st = stageEl.getBoundingClientRect();
+    var tb = tubEl.getBoundingClientRect();
+    var dh = drumImgEl.getBoundingClientRect();
+    var size = Math.min(tb.width, tb.height) * 0.62;
+    var sx = tb.left + tb.width / 2;
+    var sy = tb.top + tb.height * 0.44;
+    loadEl.style.width = size + 'px';
+    loadEl.style.height = size + 'px';
+    loadEl.style.left = (sx - st.left - size / 2) + 'px';
+    loadEl.style.top = (sy - st.top - size / 2) + 'px';
+    var dx = (dh.left + dh.width / 2) - sx;
+    var dy = (dh.top + dh.height / 2) - sy;
+    var sc = Math.max(0.26, (dh.width * 0.84) / size);
+    gsap.killTweensOf(loadEl);
+    gsap.set(loadEl, { x: 0, y: 0, scale: 1, rotate: -5, opacity: 1 });
+    gsap.to(loadEl, {
+      keyframes: [
+        { x: dx * 0.45, y: Math.min(-34, dy * 0.4), scale: 0.84, rotate: 10, duration: 0.28, ease: 'power1.out' },
+        { x: dx, y: dy, scale: sc, rotate: 0, duration: 0.3, ease: 'power2.in' }
+      ],
+      onComplete: function () {
+        gsap.to(loadEl, { opacity: 0, duration: 0.12 });
+        drumLoaded();
+      }
+    });
+  }
+
+  function startWash() {
+    if (wash.on) return;
+    wash.on = true; wash.done = false; wash.phase = -1;
+    wash.t0 = performance.now();
+    if (hero) hero.classList.add('is-washing');
+    if (cardBar) cardBar.style.transition = 'none';
+    setPhase(0);
+    flyClothes();
+    wash.raf = requestAnimationFrame(tickWash);
+  }
+
+  function stopWash() {
+    wash.on = false; wash.done = false; wash.phase = -1;
+    cancelAnimationFrame(wash.raf);
+    if (hero) hero.classList.remove('is-washing', 'is-spinning');
+    if (drumEl) drumEl.classList.remove('is-running', 'is-loaded', 'is-closing');
+    if (loadEl && hasGSAP) gsap.set(loadEl, { opacity: 0 });
+    if (cardBar) { cardBar.style.transition = ''; cardBar.style.width = COPY[stateOf(T)].bar + '%'; }
+    if (cardPhaseEl) cardPhaseEl.textContent = IDLE_WORD;
+    if (cardTimeEl) cardTimeEl.textContent = '--:--';
+  }
+
+  function tickWash() {
+    if (!wash.on) return;
+    var p = Math.min(1, (performance.now() - wash.t0) / CYCLE_MS);
+    if (cardBar) cardBar.style.width = (p * 100).toFixed(2) + '%';
+    if (cardTimeEl) cardTimeEl.textContent = clockText((1 - p) * CYCLE_MIN * 60);
+    setPhase(p < 0.45 ? 0 : (p < 0.78 ? 1 : 2));
+    if (p >= 1) {
+      wash.on = false; wash.done = true;
+      if (drumEl) drumEl.classList.remove('is-running');
+      setPhase(3);
+      if (cardTimeEl) cardTimeEl.textContent = '00:00';
+      if (cardBar) cardBar.style.width = '100%';
+      return;
+    }
+    wash.raf = requestAnimationFrame(tickWash);
+  }
+
   render(0);
 
   /* interactions */
@@ -274,7 +383,6 @@
       tl.to('.hero-copy', { opacity: 0, y: -46, ease: 'power2.out', duration: 0.34 }, 0)
         .to(['.tub', '.stack', '.float'], { opacity: 0, duration: 0.28 }, 0)
         .to(['.machine', '.drum'], { scale: 0.8, xPercent: 8, yPercent: -1, duration: 0.62, ease: 'power2.inOut' }, 0)
-        .to('.drum img', { opacity: 0.18, duration: 0.3 }, 0.05)
         .fromTo('.m-box', { opacity: 0, y: 50 }, { opacity: 1, y: 0, duration: 0.5, ease: 'power2.out' }, 0.26)
         .fromTo('.m-linens', { opacity: 0, y: 40 }, { opacity: 1, y: 0, duration: 0.45 }, 0.32)
         .fromTo('.m-towels', { opacity: 0, y: 34 }, { opacity: 1, y: 0, duration: 0.45 }, 0.38)
