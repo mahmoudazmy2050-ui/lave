@@ -236,11 +236,26 @@
     });
   }
 
+  var pendingReveal = false;
+
+  /* on phones the machine sits below the dial: after the drag, bring it into view */
+  function revealStage() {
+    if (window.innerWidth >= 1024 || !drumEl) return;
+    var d = drumEl.getBoundingClientRect();
+    var vh = window.innerHeight;
+    if (d.top + d.height * 0.55 < vh * 0.86) return;
+    var delta = (d.top + d.height * 0.55) - vh * 0.62;
+    if (delta <= 0) return;
+    if (lenis) lenis.scrollTo(window.scrollY + delta, { duration: 1.05 });
+    else window.scrollTo({ top: window.scrollY + delta, behavior: reduce ? 'auto' : 'smooth' });
+  }
+
   function startWash() {
     if (wash.on) return;
     wash.on = true; wash.done = false; wash.phase = -1;
     wash.t0 = performance.now();
     if (hero) hero.classList.add('is-washing');
+    pendingReveal = true;
     if (cardBar) cardBar.style.transition = 'none';
     setPhase(0);
     flyClothes();
@@ -328,6 +343,10 @@
       dragging = false;
       dial.classList.remove('is-dragging');
       snap();
+      if (pendingReveal) {
+        pendingReveal = false;
+        setTimeout(revealStage, 280);
+      }
     }
     dial.addEventListener('pointerup', endDrag);
     dial.addEventListener('pointercancel', endDrag);
@@ -355,6 +374,10 @@
         if (lab.classList.contains('l-delicate')) animateTo(0);
         if (lab.classList.contains('l-wash')) animateTo(0.25);
         if (lab.classList.contains('l-fresh')) animateTo(1);
+        if (pendingReveal) {
+          pendingReveal = false;
+          setTimeout(revealStage, 720);
+        }
       });
     });
   }
