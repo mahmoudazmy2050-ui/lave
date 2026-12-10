@@ -616,3 +616,6 @@ html.js [data-reveal]{opacity:0;transform:translateY(22px)}
 @media (prefers-reduced-motion: reduce){
   .drum.is-running img{animation:none}
 }
+
+/* a drag on the knob or the objects must never become a native image drag */
+.knob img,.drum img,.load img,.tub img,.obj{-webkit-user-drag:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;}

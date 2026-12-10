@@ -341,6 +341,7 @@
   if (dial) {
     dial.addEventListener('pointerdown', function (e) {
       dragging = true;
+      if (e.cancelable) e.preventDefault();
       startAngle = angleAt(e);
       startT = T;
       dial.classList.add('is-dragging');
