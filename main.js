@@ -236,7 +236,7 @@
     });
   }
 
-  var pendingReveal = false;
+  var revealDone = false;
 
   /* on phones the machine sits below the dial: after the drag, bring it into view */
   function revealStage() {
@@ -255,7 +255,6 @@
     wash.on = true; wash.done = false; wash.phase = -1;
     wash.t0 = performance.now();
     if (hero) hero.classList.add('is-washing');
-    pendingReveal = true;
     if (cardBar) cardBar.style.transition = 'none';
     setPhase(0);
     flyClothes();
@@ -264,6 +263,7 @@
 
   function stopWash() {
     wash.on = false; wash.done = false; wash.phase = -1;
+    revealDone = false;
     cancelAnimationFrame(wash.raf);
     if (hero) hero.classList.remove('is-washing', 'is-spinning');
     if (drumEl) drumEl.classList.remove('is-running', 'is-loaded', 'is-closing');
@@ -278,6 +278,10 @@
     var p = Math.min(1, (performance.now() - wash.t0) / CYCLE_MS);
     if (cardBar) cardBar.style.width = (p * 100).toFixed(2) + '%';
     if (cardTimeEl) cardTimeEl.textContent = clockText((1 - p) * CYCLE_MIN * 60);
+    if (!revealDone && p > 0.04) {
+      revealDone = true;
+      if (!dragging) revealStage();
+    }
     setPhase(p < 0.45 ? 0 : (p < 0.78 ? 1 : 2));
     if (p >= 1) {
       wash.on = false; wash.done = true;
@@ -343,10 +347,6 @@
       dragging = false;
       dial.classList.remove('is-dragging');
       snap();
-      if (pendingReveal) {
-        pendingReveal = false;
-        setTimeout(revealStage, 280);
-      }
     }
     dial.addEventListener('pointerup', endDrag);
     dial.addEventListener('pointercancel', endDrag);
@@ -374,10 +374,6 @@
         if (lab.classList.contains('l-delicate')) animateTo(0);
         if (lab.classList.contains('l-wash')) animateTo(0.25);
         if (lab.classList.contains('l-fresh')) animateTo(1);
-        if (pendingReveal) {
-          pendingReveal = false;
-          setTimeout(revealStage, 720);
-        }
       });
     });
   }
