@@ -524,13 +524,13 @@ html.js [data-reveal]{opacity:0;transform:translateY(22px)}
   .hero-copy{padding-top:12px}
   .headline{font-size:clamp(30px,8.4vw,46px);line-height:1.06}
   .subline{font-size:10.5px;letter-spacing:.17em}
-  .control{height:auto;margin-top:34px;display:flex;flex-direction:column;gap:26px;max-width:none}
+  .control{height:auto;margin-top:26px;display:flex;flex-direction:column;gap:20px;max-width:none}
   .dial{position:relative;width:236px;height:236px;margin:0 auto}
   .curve{display:none}
   .info-card{position:relative;left:0;top:0;width:100%;max-width:330px;margin:0 auto}
   .dial-hint{position:relative;bottom:0;left:0;text-align:center;font-size:9px}
 
-  .hero-stage{height:min(74vw,420px);margin-top:34px}
+  .hero-stage{height:min(74vw,420px);margin-top:16px}
   .machine{width:66%;right:2%;top:2%}
   .drum{right:2%;top:2%;width:66%}
   .tub{width:32%;left:2%;bottom:2%}
