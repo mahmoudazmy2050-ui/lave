@@ -139,6 +139,7 @@
       arcDot.setAttribute('cy', (CY - Math.cos(a) * R).toFixed(2));
     }
     if (hero) hero.style.setProperty('--bg', bgAt(T));
+    if (head) head.style.setProperty('--headbg', bgAt(T));
     if (dial) {
       dial.setAttribute('aria-valuenow', Math.round(T * 100));
       dial.setAttribute('aria-valuetext', [LANG === 'ar' ? ['غسيل حساس','غسيل','شطف','تجفيف بحرارة منخفضة','انتعاش'] : ['Delicate wash', 'Wash', 'Rinse', 'Low heat dry', 'Fresh']][Math.round(T * 4)]);
@@ -238,18 +239,20 @@
 
   var revealDone = false;
 
-  /* on phones the machine sits below the dial: after the drag, bring it into view */
+  /* on phones the machine sits below the dial: bring the dial, card and machine into view */
   function revealStage() {
-    if (window.innerWidth >= 1024 || !drumEl) return;
-    var d = drumEl.getBoundingClientRect();
-    var vh = window.innerHeight;
-    if (d.top + d.height * 0.55 < vh * 0.86) return;
-    var delta = (d.top + d.height * 0.55) - vh * 0.62;
-    if (delta <= 0) return;
-    var target = Math.round(window.scrollY + delta);
+    if (window.innerWidth >= 1024) return;
+    var anchor = dial || drumEl;
+    if (!anchor) return;
+    var headH = head ? head.getBoundingClientRect().height : 70;
+    var top = anchor.getBoundingClientRect().top;
+    var want = Math.round(window.scrollY + top - headH - 14);
+    var max = Math.max(0, Math.round(document.documentElement.scrollHeight - window.innerHeight));
+    var target = Math.max(0, Math.min(want, max));
+    if (Math.abs(target - window.scrollY) < 10) return;
     if (lenis) {
       lenis.resize();
-      lenis.scrollTo(target, { duration: 1.05 });
+      lenis.scrollTo(target, { duration: 1.0 });
     } else {
       window.scrollTo({ top: target, behavior: reduce ? 'auto' : 'smooth' });
     }
@@ -257,7 +260,7 @@
     setTimeout(function () {
       if (Math.abs(window.scrollY - target) < 40) return;
       if (lenis) lenis.stop();
-      window.scrollTo({ top: target, behavior: reduce ? 'auto' : 'smooth' });
+      window.scrollTo({ top: target, behavior: 'auto' });
       if (lenis) setTimeout(function () { lenis.start(); }, 900);
     }, 1300);
   }
@@ -359,6 +362,7 @@
       if (!dragging) return;
       dragging = false;
       dial.classList.remove('is-dragging');
+      if (wash.on && !revealDone) { revealDone = true; revealStage(); }
       snap();
     }
     dial.addEventListener('pointerup', endDrag);

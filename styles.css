@@ -73,13 +73,14 @@ button{font:inherit;color:inherit}
 /* ---------- header ---------- */
 .head{
   position:fixed;top:0;left:0;right:0;z-index:60;
+  background:var(--headbg,var(--paper));
   height:var(--head-h);
   display:flex;align-items:center;justify-content:space-between;
   padding:0 var(--gutter);
   transition:background .5s var(--ease),backdrop-filter .5s var(--ease);
 }
 .head.is-solid{
-  background:color-mix(in srgb,var(--paper) 88%,transparent);
+  background:color-mix(in srgb,var(--paper) 96%,transparent);
   -webkit-backdrop-filter:blur(14px) saturate(1.05);
   backdrop-filter:blur(14px) saturate(1.05);
 }
